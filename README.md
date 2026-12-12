@@ -1,3 +1,4 @@
+
 # DoseDost
 Prescription photo -> Gemini reads it -> pharmacist checks -> text-free picture plan with Tamil/English voice (ElevenLabs).
 
@@ -10,3 +11,6 @@ Backend:
 Frontend (new terminal):
     cd frontend && npm install && npm run dev
 Open the link Vite prints. Use "Use sample prescription" if the internet is slow.
+
+# Error_69
+
