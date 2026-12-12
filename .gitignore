@@ -230,3 +230,5 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 >>>>>>> 6d6c90d295e53095410a5c5505c62cc0df62e98a
+
+.venv/
