@@ -13,6 +13,7 @@ import {
   ChevronLeft,
   ChevronRight
 } from "lucide-react";
+import ChatBot from "./ChatBot.jsx";
 
 const API_BASE =
   import.meta.env.VITE_API_BASE_URL || "/api";
@@ -382,6 +383,9 @@ export default function App() {
         </div>
 
       </section>
+
+      {/* MEDICINE ASSISTANT (floating circle) */}
+      <ChatBot />
     </main>
   );
 

@@ -20,6 +20,9 @@ app = FastAPI()
 from storage import router as storage_router
 app.include_router(storage_router)
 
+from chat import router as chat_router
+app.include_router(chat_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
