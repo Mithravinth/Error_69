@@ -17,6 +17,9 @@ load_dotenv()
 
 app = FastAPI()
 
+from storage import router as storage_router
+app.include_router(storage_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -146,12 +149,12 @@ COLORS = {
     ],
 
     "en": [
-        "sage green",
-        "soft blue",
-        "dusty lavender",
-        "soft golden yellow",
-        "muted teal",
-        "soft purple"
+        "green",
+        "blue",
+        "lavender",
+        "golden yellow",
+        "teal",
+        "purple"
     ]
 
 }

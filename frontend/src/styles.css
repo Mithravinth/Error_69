@@ -631,3 +631,482 @@ h1 {
   border: 2px solid #c0392b;
   background: #fff8f7;
 }
+
+/* =========================================
+   MEDICINE REMINDER CLOCK
+========================================= */
+
+.reminder-panel {
+  background: rgba(255,255,255,.95);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 22px;
+  margin: 25px 0;
+  box-shadow: var(--shadow);
+}
+
+.reminder-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.reminder-heading h2 {
+  font-size: 21px;
+  margin: 0;
+}
+
+.reminder-heading p {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 5px 0;
+}
+
+.clock-icon {
+  font-size: 32px;
+}
+
+.reminder-medicine {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+
+.reminder-medicine h3 {
+  font-size: 16px;
+  margin: 0 0 13px;
+}
+
+.reminder-time-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.reminder-time-row > span {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.reminder-time-row small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.reminder-time-row input {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 10px;
+  color: var(--ink);
+  background: #f7fbf8;
+  font: inherit;
+  font-weight: 600;
+}
+
+.reminder-actions {
+  margin-top: 15px;
+}
+
+.reminder-enabled {
+  color: var(--go);
+  font-weight: 700;
+  text-align: center;
+}
+
+.reminder-note {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-top: 15px;
+}
+
+.reminder-alert {
+  background: #f0faf4;
+  border: 2px solid var(--go);
+  border-radius: 20px;
+  padding: 22px;
+  margin: 20px 0;
+  box-shadow: var(--shadow);
+  animation: slideUp .35s ease both;
+}
+
+.reminder-alert h2 {
+  margin-top: 0;
+  color: var(--go-dark);
+}
+
+.reminder-alert p {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.reminder-alert button {
+  margin-top: 10px;
+}
+
+@media(max-width: 420px) {
+  .reminder-panel {
+    padding: 16px;
+  }
+
+  .reminder-time-row {
+    gap: 7px;
+  }
+
+  .reminder-time-row input {
+    width: 115px;
+  }
+}
+
+/* REMINDER + CALENDAR SIDE-BY-SIDE LAYOUT */
+
+.reminder-calendar-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  align-items: stretch;
+  margin: 25px 0;
+}
+
+.reminder-card,
+.calendar-card {
+  width: 100%;
+  margin: 0;
+  min-width: 0;
+}
+
+.reminder-card h2,
+.calendar-card h2 {
+  font-size: 19px;
+  margin: 0;
+}
+
+.reminder-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0;
+}
+
+.reminder-row > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reminder-row input {
+  width: 110px;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  background: #fbfdfc;
+}
+
+/* CALENDAR HEADER */
+
+.calendar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 22px;
+  gap: 5px;
+}
+
+.calendar-header h2 {
+  font-size: 18px;
+  margin: 0;
+}
+
+.calendar-header span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.calendar-nav {
+  width: 34px;
+  height: 34px;
+  padding: 5px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #f0f8f4;
+  color: var(--go-dark);
+  flex-shrink: 0;
+}
+
+/* CALENDAR GRID */
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+}
+
+.calendar-weekdays {
+  margin-bottom: 9px;
+}
+
+.calendar-weekdays span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.calendar-day {
+  min-width: 0;
+  min-height: 43px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  position: relative;
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.calendar-day.has-medicine {
+  background: #f0f7f3;
+}
+
+.calendar-day.today {
+  outline: 2px solid var(--go);
+  outline-offset: -2px;
+  background: #e0f4e9;
+  font-weight: 800;
+}
+
+.calendar-date {
+  line-height: 1;
+}
+
+.calendar-dots {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  min-height: 6px;
+  flex-wrap: wrap;
+}
+
+.calendar-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+/* CALENDAR MEDICINE LEGEND */
+
+.calendar-legend {
+  display: grid;
+  gap: 9px;
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 15px;
+}
+
+.calendar-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.calendar-legend-color {
+  width: 11px;
+  height: 11px;
+  min-width: 11px;
+  border-radius: 50%;
+}
+
+.calendar-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 15px;
+}
+
+.today-indicator {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--go);
+  border-radius: 4px;
+}
+
+/* MOBILE RESPONSIVENESS */
+
+@media (max-width: 650px) {
+
+  .reminder-calendar-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .calendar-card {
+    max-width: 100%;
+  }
+
+  .calendar-day {
+    min-height: 46px;
+  }
+
+}
+
+/* Individual medicine course dates */
+
+.course-dates {
+  margin: 20px 0;
+  padding: 16px;
+  background: #f2f8f5;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+}
+
+.course-dates h3 {
+  margin: 0 0 12px;
+  font-size: 17px;
+  color: var(--ink);
+}
+
+.course-dates .grid {
+  margin-bottom: 8px;
+}
+
+.course-dates input[type="date"] {
+  width: 100%;
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+}
+/* COURSE DURATION DISPLAY */
+
+.course-duration {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.course-duration strong {
+  color: var(--go-dark);
+  font-weight: 800;
+}
+
+/* DATE INPUT INTERACTION */
+
+.course-dates input[type="date"]:focus {
+  border-color: var(--go);
+  outline: 2px solid #c4f0d8;
+}
+
+.course-dates input[type="date"]:invalid {
+  border-color: #c0392b;
+}
+/* DOCTOR APPOINTMENT MANAGEMENT */
+
+.doctor-card h2 {
+  margin-top: 0;
+  font-size: 21px;
+}
+
+.doctor-record {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #f2f8f5;
+}
+
+.doctor-record p {
+  color: var(--muted);
+  margin: 5px 0 12px;
+}
+
+.doctor-record label {
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.doctor-record input {
+  padding: 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  color: var(--ink);
+  font: inherit;
+}
+
+/* COURSE VALIDATION */
+
+.course-valid,
+.course-invalid {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 13px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 12px 0;
+}
+
+.course-valid {
+  background: #e9f7ef;
+  color: #08785d;
+}
+
+.course-invalid {
+  background: #fff0ef;
+  color: #bd3737;
+  border: 1px solid #f1c4c0;
+}
+
+/* DOCTOR APPOINTMENTS ON CALENDAR */
+
+.calendar-day.has-appointment {
+  border: 1px dashed #9b72c8;
+}
+
+.appointment-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #9b72c8;
+}
+
+.appointment-legend-color {
+  width: 11px;
+  height: 11px;
+  min-width: 11px;
+  border-radius: 50%;
+  background: #9b72c8;
+}
+.saved-plans { margin-top: 35px; }
+.saved-plans h2 { font-size: 21px; margin: 0 0 12px; }
+.plan-list { display: grid; gap: 12px; }
+.plan-item {
+  display: flex; align-items: center; gap: 14px;
+  width: 100%; text-align: left; padding: 16px;
+  border-radius: 18px; background: rgba(255,255,255,.92);
+  box-shadow: var(--shadow); color: var(--go-dark);
+}
+.plan-text { flex: 1; min-width: 0; display: grid; gap: 3px; color: var(--ink); }
+.plan-text small { color: var(--muted); font-weight: 500; }
