@@ -1,12 +1,39 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
+import {
+  Sun,
+  Sunrise,
+  Moon,
+  Volume2,
+  Pill,
+  Utensils,
+  ArrowRight,
+  Pause,
+  RotateCcw,
+  ShieldCheck
+} from "lucide-react";
+
+const API_BASE =
+  import.meta.env.VITE_API_BASE_URL || "/api";
 
 const SAMPLE = [
   { name: "Paracetamol 500 mg", morning: 1, afternoon: 0, night: 1, food: "after", days: 5 },
   { name: "Amoxicillin 250 mg", morning: 1, afternoon: 1, night: 1, food: "before", days: 7 },
 ];
-const COLORS = ["#e63946", "#2e9e4f", "#f4a100", "#3a5bd9", "#8e44ad", "#8d5524"];
-const NAMES = ["Red", "Green", "Yellow", "Blue", "Purple", "Brown"];
-const SHAPES = ["50%", "8px", "50% 50% 0 50%", "50% 0", "0", "30% 70% 70% 30%"];
+const COLORS = [
+  "#72B7A1", // Sage green
+  "#82A9D6", // Soft blue
+  "#D6A5C9", // Dusty lavender
+  "#E5B96F", // Soft golden yellow
+  "#83B8C4", // Muted teal
+  "#B5A2D8"  // Soft purple
+];const NAMES = [
+  "Sage",
+  "Blue",
+  "Lavender",
+  "Gold",
+  "Teal",
+  "Purple"
+];const SHAPES = ["50%", "8px", "50% 50% 0 50%", "50% 0", "0", "30% 70% 70% 30%"];
 const blank = () => ({ name: "", morning: 0, afternoon: 0, night: 0, food: "any", days: 1 });
 
 function pickPhoto(file, cb) {
@@ -30,7 +57,7 @@ export default function App() {
     setBusy(true); setErr("");
     try {
       const fd = new FormData(); fd.append("file", f);
-      const r = await fetch("/api/extract", { method: "POST", body: fd });
+      const r = await fetch(`${API_BASE}/extract`, { method: "POST", body: fd });
       if (!r.ok) throw new Error((await r.json()).detail || "Request failed");
       setMeds(await r.json()); setStep("review");
     } catch (e) { setErr(e.message); }
@@ -112,42 +139,423 @@ export default function App() {
   return <Plan meds={meds} lang={lang} back={() => setStep("review")} />;
 }
 
-// Patient screen: pictures, colours and voice only. No letters or digits.
+
+// Patient screen with visual medicine schedule and audio controls.
+
 function Plan({ meds, lang, back }) {
   const [playing, setPlaying] = useState(-1);
-  async function play(m, i) {
-    setPlaying(i);
-    const { photo, ...rest } = m;
-    try {
-      const r = await fetch("/api/speak", { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...m, n: i + 1, lang }) });
-      if (!r.ok) throw 0;
-      const a = new Audio(URL.createObjectURL(await r.blob()));
-      a.onended = () => setPlaying(-1); await a.play();
-    } catch { setPlaying(-1); }
+  const [paused, setPaused] = useState(false);
+  const [audioUrls, setAudioUrls] = useState({});
+
+  const audioRef = useRef(null);
+  const playingRef = useRef(-1);
+  const requestRef = useRef(0);
+  const urlsRef = useRef({});
+
+  // Stop the current audio without deleting its cached file.
+  function stopAudio() {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      audioRef.current.onended = null;
+      audioRef.current.onerror = null;
+      audioRef.current = null;
+    }
+
+    playingRef.current = -1;
+    setPlaying(-1);
+    setPaused(false);
   }
-  const slots = [["morning", "🌅"], ["afternoon", "☀️"], ["night", "🌙"]];
+
+  // Clean up audio when leaving the patient screen.
+  useEffect(() => {
+    return () => {
+      requestRef.current++;
+
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+
+      Object.values(urlsRef.current).forEach(url => {
+        URL.revokeObjectURL(url);
+      });
+
+      urlsRef.current = {};
+    };
+  }, []);
+
+  // Play, pause or resume medicine instructions.
+  async function play(m, i) {
+
+    // If this medicine is already playing, pause or resume it.
+    if (playingRef.current === i && audioRef.current) {
+      const audio = audioRef.current;
+
+      if (audio.paused) {
+        try {
+          await audio.play();
+          setPaused(false);
+        } catch (error) {
+          console.error("Resume failed:", error);
+        }
+      } else {
+        audio.pause();
+        setPaused(true);
+      }
+
+      return;
+    }
+
+    // Invalidate any previous pending audio request.
+    const requestId = ++requestRef.current;
+
+    stopAudio();
+
+    playingRef.current = i;
+    setPlaying(i);
+    setPaused(false);
+
+    try {
+      let audioUrl = urlsRef.current[i];
+
+      // Generate audio only if it has not been generated before.
+      if (!audioUrl) {
+        const response = await fetch(`${API_BASE}/speak`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            ...m,
+            n: i + 1,
+            lang
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error("Audio generation failed");
+        }
+
+        const blob = await response.blob();
+
+        audioUrl = URL.createObjectURL(blob);
+
+        // Ignore results from outdated requests.
+        if (requestId !== requestRef.current) {
+          URL.revokeObjectURL(audioUrl);
+          return;
+        }
+
+        urlsRef.current = {
+          ...urlsRef.current,
+          [i]: audioUrl
+        };
+
+        setAudioUrls({ ...urlsRef.current });
+      }
+
+      if (requestId !== requestRef.current) {
+        return;
+      }
+
+      const audio = new Audio(audioUrl);
+
+      audio.onended = () => {
+        if (requestId === requestRef.current) {
+          audioRef.current = null;
+          playingRef.current = -1;
+          setPlaying(-1);
+          setPaused(false);
+        }
+      };
+
+      audio.onerror = () => {
+        if (requestId === requestRef.current) {
+          audioRef.current = null;
+          playingRef.current = -1;
+          setPlaying(-1);
+          setPaused(false);
+        }
+      };
+
+      audioRef.current = audio;
+
+      await audio.play();
+
+    } catch (error) {
+      if (requestId === requestRef.current) {
+        console.error("Audio playback error:", error);
+
+        audioRef.current = null;
+        playingRef.current = -1;
+
+        setPlaying(-1);
+        setPaused(false);
+      }
+    }
+  }
+
+  // Restart audio from the beginning.
+  async function replay(i) {
+    const audioUrl = urlsRef.current[i];
+
+    if (!audioUrl) return;
+
+    const requestId = ++requestRef.current;
+
+    stopAudio();
+
+    const audio = new Audio(audioUrl);
+
+    audioRef.current = audio;
+    playingRef.current = i;
+
+    setPlaying(i);
+    setPaused(false);
+
+    audio.onended = () => {
+      if (requestId === requestRef.current) {
+        audioRef.current = null;
+        playingRef.current = -1;
+        setPlaying(-1);
+        setPaused(false);
+      }
+    };
+
+    audio.onerror = () => {
+      if (requestId === requestRef.current) {
+        audioRef.current = null;
+        playingRef.current = -1;
+        setPlaying(-1);
+        setPaused(false);
+      }
+    };
+
+    try {
+      await audio.play();
+    } catch (error) {
+      if (requestId === requestRef.current) {
+        console.error("Replay failed:", error);
+
+        audioRef.current = null;
+        playingRef.current = -1;
+
+        setPlaying(-1);
+        setPaused(false);
+      }
+    }
+  }
+
+  const slots = [
+    { key: "morning", label: "Morning", Icon: Sunrise },
+    { key: "afternoon", label: "Afternoon", Icon: Sun },
+    { key: "night", label: "Night", Icon: Moon }
+  ];
+
   return (
     <main className="wrap plan">
-      <button className="back" onClick={back} aria-label="Back to pharmacist check">←</button>
+
+      <button
+        className="back"
+        onClick={back}
+        aria-label="Back to pharmacist check"
+      >
+        <ArrowRight
+          size={21}
+          style={{ transform: "rotate(180deg)" }}
+        />
+      </button>
+
+      <header className="patient-header">
+
+        <span className="patient-tag">
+          <Pill size={16} />
+          DAILY MEDICINE PLAN
+        </span>
+
+        <h1>Your medicine schedule</h1>
+
+        <p className="sub">
+          Follow your visual schedule and listen to your instructions.
+        </p>
+
+      </header>
+
       {meds.map((m, i) => (
-        <section key={i} className="pcard" style={{ borderColor: COLORS[i % 6] }}>
-          {m.photo
-  ? <img className="mphoto" src={m.photo} alt="" style={{ borderColor: COLORS[i % 6] }} />
-  : <div className="badge" style={{ background: COLORS[i % 6], borderRadius: SHAPES[i % 6] }} />}
+        <section
+          key={i}
+          className="pcard"
+          style={{
+            borderColor: COLORS[i % 6]
+          }}
+        >
+
+          <div className="medicine-heading">
+
+            {m.photo ? (
+              <img
+                className="mphoto"
+                src={m.photo}
+                alt="Medicine"
+                style={{
+                  borderColor: COLORS[i % 6]
+                }}
+              />
+            ) : (
+              <div
+                className="medicine-icon"
+                style={{
+                  background: COLORS[i % 6]
+                }}
+              >
+                <Pill size={30} color="white" />
+              </div>
+            )}
+
+            <div className="medicine-info">
+              <h2>{m.name}</h2>
+              <span>Medicine {i + 1}</span>
+            </div>
+
+            <div className="audio-controls">
+
+              <button
+                className={
+                  "speak" +
+                  (playing === i && !paused ? " on" : "")
+                }
+                onClick={() => play(m, i)}
+                aria-label={
+                  playing === i
+                    ? paused
+                      ? "Resume audio"
+                      : "Pause audio"
+                    : "Play audio"
+                }
+                title={
+                  playing === i
+                    ? paused
+                      ? "Resume"
+                      : "Pause"
+                    : "Play"
+                }
+              >
+                {playing === i && !paused ? (
+                  <Pause size={23} />
+                ) : (
+                  <Volume2 size={23} />
+                )}
+              </button>
+
+              {audioUrls[i] && (
+                <button
+                  className="replay-btn"
+                  onClick={() => replay(i)}
+                  aria-label="Replay from beginning"
+                  title="Replay from beginning"
+                >
+                  <RotateCcw size={17} />
+                  Replay
+                </button>
+              )}
+
+            </div>
+
+          </div>
+
+          <div className="schedule-label">
+            DAILY SCHEDULE
+          </div>
+
           <div className="slots">
-            {slots.map(([k, icon]) => (
-              <div key={k} className={"slot" + (m[k] ? "" : " off")}>
-                <span className="ico">{icon}</span>
-                <span className="pills">{Array.from({ length: m[k] }, (_, j) => <i key={j} style={{ background: COLORS[i % 6] }} />)}</span>
+
+            {slots.map(({ key, label, Icon }) => (
+              <div
+                key={key}
+                className={"slot" + (m[key] ? "" : " off")}
+              >
+                <Icon size={28} strokeWidth={1.8} />
+
+                <span className="slot-label">
+                  {label}
+                </span>
+
+                <div className="pill-illustrations">
+                  {Array.from(
+                    {
+                      length: Math.min(
+                        Math.max(0, Number(m[key]) || 0),
+                        4
+                      )
+                    },
+                    (_, j) => (
+                      <span
+                        key={j}
+                        className="visual-pill"
+                        style={{
+                          background: COLORS[i % 6]
+                        }}
+                      />
+                    )
+                  )}
+                </div>
+
+                <span className="dose-count">
+                  {m[key]} {Number(m[key]) === 1 ? "tablet" : "tablets"}
+                </span>
               </div>
             ))}
+
           </div>
-          {m.food !== "any" && <div className="food">{m.food === "before" ? "💊➜🍽️" : "🍽️➜💊"}</div>}
-          <div className="days">{Array.from({ length: Math.min(m.days, 14) }, (_, j) => <b key={j} style={{ background: COLORS[i % 6] }} />)}</div>
-          <button className={"speak" + (playing === i ? " on" : "")} onClick={() => play(m, i)} aria-label="Play voice instructions">🔊</button>
+
+          {m.food !== "any" && (
+            <div className="food-info">
+              <Utensils size={21} />
+
+              <span>
+                {m.food === "before"
+                  ? "Take before food"
+                  : "Take after food"}
+              </span>
+            </div>
+          )}
+
+          <div className="duration">
+            <span>Duration</span>
+            <strong>{m.days} days</strong>
+          </div>
+
+          <div className="duration-dots">
+            {Array.from(
+              {
+                length: Math.min(
+                  Math.max(0, Number(m.days) || 0),
+                  14
+                )
+              },
+              (_, j) => (
+                <span
+                  key={j}
+                  style={{
+                    background: COLORS[i % 6]
+                  }}
+                />
+              )
+            )}
+          </div>
+
         </section>
       ))}
+
+      <div className="patient-footer">
+        <ShieldCheck size={19} />
+
+        <span>
+          Visual instructions based on the reviewed plan.
+        </span>
+      </div>
+
     </main>
   );
 }
